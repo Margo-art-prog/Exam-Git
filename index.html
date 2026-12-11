@@ -68,8 +68,14 @@
 <main>
   <section class="panel chart-panel">
     <h2 data-i18n="chartTitle">Campaign funnel</h2>
-    <div class="chart">
-      <span data-i18n="chartPlaceholder">Chart placeholder</span>
+    <div class="chart-wrap" id="chartWrap">
+      <div class="chart-rows" id="chartRows"></div>
+      <div class="tooltip" id="tooltip" role="tooltip"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw sw-prospects"></i><span data-i18n="prospects">Prospects</span></span>
+      <span><i class="sw sw-leads"></i><span data-i18n="leads">Leads</span></span>
+      <span><i class="sw sw-customers"></i><span data-i18n="customers">Customers</span></span>
     </div>
   </section>
 
