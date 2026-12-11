@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadPredictor</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --sidebar: #1f2937;
+    --card: #ffffff;
+    --accent: #4f46e5;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Left sidebar: inputs */
+  aside {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    color: #f9fafb;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  aside h1 { font-size: 20px; margin: 0 0 8px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13px; color: #d1d5db; }
+  .field .hint { font-size: 12px; color: #9ca3af; min-height: 16px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  input, select {
+    background: #374151;
+    color: #f9fafb;
+    border: 1px solid #4b5563;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: inherit;
+    width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid #818cf8; outline-offset: 1px; }
+
+  /* Main area */
+  main {
+    flex: 1;
+    min-width: 0;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  main h2 { margin: 0; font-size: 22px; }
+  .chart {
+    background: var(--card);
+    border: 2px dashed #c7d2fe;
+    border-radius: 12px;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card .label { font-size: 14px; color: var(--muted); }
+  .card .value { font-size: 32px; font-weight: 700; margin-top: 8px; }
+  .card .desc { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .card .perday { font-size: 12px; color: var(--accent); margin-top: 4px; font-weight: 600; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+  .slider-head output { font-weight: 700; color: var(--accent); }
+  input[type=range] { padding: 0; background: none; border: none; accent-color: var(--accent); }
+
+  .error { color: #b91c1c; font-size: 13px; min-height: 18px; }
+
+  @media (max-width: 768px) {
+    body { flex-direction: column; }
+    aside { width: auto; }
+    main { padding: 20px; }
+    .panel { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1 data-i18n="appTitle">LeadPredictor</h1>
+
+  <div class="field">
+    <label for="language" data-i18n="language">Language</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="de">Deutsch</option>
+      <option value="bg">Български</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="currency" data-i18n="currency">Currency</label>
+    <select id="currency">
+      <option value="USD">USD ($)</option>
+      <option value="EUR">EUR (€)</option>
+      <option value="GBP">GBP (£)</option>
+      <option value="BGN">BGN (лв)</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="startDate" data-i18n="startDate">Campaign start</label>
+      <input type="date" id="startDate" value="2027-01-01">
+    </div>
+    <div class="field">
+      <label for="endDate" data-i18n="endDate">Campaign end</label>
+      <input type="date" id="endDate" value="2027-03-31">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="revenue" data-i18n="totalRevenue">Total revenue</label>
+    <input type="number" id="revenue" min="0" step="1000" value="500000">
+    <span class="hint" id="revenueHint"></span>
+  </div>
+
+  <div class="field">
+    <label for="aov" data-i18n="avgOrder">Avg. order value</label>
+    <input type="number" id="aov" min="0" step="1" value="250">
+    <span class="hint" id="aovHint"></span>
+  </div>
+</aside>
+
+<main>
+  <h2 data-i18n="chartTitle">Campaign funnel</h2>
+
+  <div class="chart">
+    <span data-i18n="chartPlaceholder">Chart placeholder</span>
+  </div>
+
+  <section class="cards">
+    <div class="card">
+      <div class="label" data-i18n="prospects">Prospects</div>
+      <div class="value" id="prospectsValue">—</div>
+      <div class="desc" data-i18n="prospectsDesc">Contacts needed to generate the leads</div>
+      <div class="perday" id="prospectsPerDay"></div>
+    </div>
+    <div class="card">
+      <div class="label" data-i18n="leads">Leads</div>
+      <div class="value" id="leadsValue">—</div>
+      <div class="desc" data-i18n="leadsDesc">Leads needed to win the customers</div>
+      <div class="perday" id="leadsPerDay"></div>
+    </div>
+    <div class="card">
+      <div class="label" data-i18n="customers">Customers</div>
+      <div class="value" id="customersValue">—</div>
+      <div class="desc" data-i18n="customersDesc">Total revenue ÷ avg. order value</div>
+      <div class="perday" id="customersPerDay"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div>
+      <div class="slider-head">
+        <label for="leadRate" data-i18n="leadRate">Lead Response Rate</label>
+        <output id="leadRateOut">20%</output>
+      </div>
+      <input type="range" id="leadRate" min="0" max="100" step="1" value="20">
+    </div>
+    <div>
+      <div class="slider-head">
+        <label for="prospectRate" data-i18n="prospectRate">Prospect Response Rate</label>
+        <output id="prospectRateOut">10%</output>
+      </div>
+      <input type="range" id="prospectRate" min="0" max="100" step="1" value="10">
+    </div>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+</main>
+
+<script>
+  const I18N = {
+    en: {
+      appTitle: "LeadPredictor", language: "Language", currency: "Currency",
+      startDate: "Campaign start", endDate: "Campaign end",
+      totalRevenue: "Total revenue", avgOrder: "Avg. order value",
+      chartTitle: "Campaign funnel", chartPlaceholder: "Chart placeholder",
+      prospects: "Prospects", leads: "Leads", customers: "Customers",
+      prospectsDesc: "Contacts needed to generate the leads",
+      leadsDesc: "Leads needed to win the customers",
+      customersDesc: "Total revenue ÷ avg. order value",
+      leadRate: "Lead Response Rate", prospectRate: "Prospect Response Rate",
+      perDay: "per day", errDates: "End date must be on or after the start date.",
+      errInputs: "Enter a total revenue and an avg. order value greater than 0.",
+      errRates: "Response rates must be above 0% to calculate leads and prospects."
+    },
+    es: {
+      appTitle: "LeadPredictor", language: "Idioma", currency: "Moneda",
+      startDate: "Inicio de campaña", endDate: "Fin de campaña",
+      totalRevenue: "Ingresos totales", avgOrder: "Valor medio de pedido",
+      chartTitle: "Embudo de campaña", chartPlaceholder: "Marcador del gráfico",
+      prospects: "Prospectos", leads: "Leads", customers: "Clientes",
+      prospectsDesc: "Contactos necesarios para generar los leads",
+      leadsDesc: "Leads necesarios para conseguir los clientes",
+      customersDesc: "Ingresos totales ÷ valor medio de pedido",
+      leadRate: "Tasa de respuesta de leads", prospectRate: "Tasa de respuesta de prospectos",
+      perDay: "por día", errDates: "La fecha de fin debe ser igual o posterior a la de inicio.",
+      errInputs: "Introduce unos ingresos totales y un valor medio de pedido mayores que 0.",
+      errRates: "Las tasas de respuesta deben ser superiores al 0% para calcular leads y prospectos."
+    },
+    de: {
+      appTitle: "LeadPredictor", language: "Sprache", currency: "Währung",
+      startDate: "Kampagnenstart", endDate: "Kampagnenende",
+      totalRevenue: "Gesamtumsatz", avgOrder: "Ø Bestellwert",
+      chartTitle: "Kampagnen-Trichter", chartPlaceholder: "Diagramm-Platzhalter",
+      prospects: "Interessenten", leads: "Leads", customers: "Kunden",
+      prospectsDesc: "Kontakte, die für die Leads nötig sind",
+      leadsDesc: "Leads, die für die Kunden nötig sind",
+      customersDesc: "Gesamtumsatz ÷ Ø Bestellwert",
+      leadRate: "Lead-Antwortrate", prospectRate: "Interessenten-Antwortrate",
+      perDay: "pro Tag", errDates: "Das Enddatum muss am oder nach dem Startdatum liegen.",
+      errInputs: "Bitte einen Gesamtumsatz und einen Ø Bestellwert größer als 0 eingeben.",
+      errRates: "Antwortraten müssen über 0 % liegen, um Leads und Interessenten zu berechnen."
+    },
+    bg: {
+      appTitle: "LeadPredictor", language: "Език", currency: "Валута",
+      startDate: "Начало на кампанията", endDate: "Край на кампанията",
+      totalRevenue: "Общ приход", avgOrder: "Средна стойност на поръчка",
+      chartTitle: "Фуния на кампанията", chartPlaceholder: "Място за графика",
+      prospects: "Потенциални клиенти", leads: "Лийдове", customers: "Клиенти",
+
+      prospectsDesc: "Контакти, нужни за генерирането на лийдовете",
+      leadsDesc: "Лийдове, нужни за спечелване на клиентите",
+      customersDesc: "Общ приход ÷ средна стойност на поръчка",
+      leadRate: "Процент отговори на лийдове", prospectRate: "Процент отговори на потенциални клиенти",
+      perDay: "на ден", errDates: "Крайната дата трябва да е същата или след началната.",
+      errInputs: "Въведете общ приход и средна стойност на поръчка, по-големи от 0.",
+      errRates: "Процентите на отговор трябва да са над 0%, за да се изчислят лийдове и потенциални клиенти."
+    }
+  };
+
+  const LOCALES = { en: "en-US", es: "es-ES", de: "de-DE", bg: "bg-BG" };
+
+  const el = id => document.getElementById(id);
+  const langSel = el("language"), curSel = el("currency");
+  const startEl = el("startDate"), endEl = el("endDate");
+  const revEl = el("revenue"), aovEl = el("aov");
+  const leadEl = el("leadRate"), prospectEl = el("prospectRate");
+
+  function t(key) {
+    const lang = langSel.value;
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key];
+  }
+
+  function fmtNumber(n) {
+    return new Intl.NumberFormat(LOCALES[langSel.value], { maximumFractionDigits: 0 }).format(n);
+  }
+
+  function fmtCurrency(n, digits = 0) {
+    return new Intl.NumberFormat(LOCALES[langSel.value], {
+      style: "currency",
+      currency: curSel.value,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }).format(n);
+  }
+
+  function applyTranslations() {
+    document.documentElement.lang = langSel.value;
+    document.querySelectorAll("[data-i18n]").forEach(node => {
+      node.textContent = t(node.dataset.i18n);
+    });
+  }
+
+  function render() {
+    applyTranslations();
+
+    el("leadRateOut").textContent = leadEl.value + "%";
+    el("prospectRateOut").textContent = prospectEl.value + "%";
+
+    const revenue = parseFloat(revEl.value);
+    const aov = parseFloat(aovEl.value);
+    const revOk = revenue > 0, aovOk = aov > 0;
+    el("revenueHint").textContent = revOk ? fmtCurrency(revenue) : "";
+    el("aovHint").textContent = aovOk ? fmtCurrency(aov, 2) : "";
+
+    const start = new Date(startEl.value), end = new Date(endEl.value);
+    const datesOk = startEl.value && endEl.value && end >= start;
+    const days = datesOk ? Math.round((end - start) / 86400000) + 1 : 0;
+
+    const leadRate = leadEl.value / 100;
+    const prospectRate = prospectEl.value / 100;
+
+    let error = "";
+    if (!datesOk) error = t("errDates");
+    else if (!revOk || !aovOk) error = t("errInputs");
+    else if (leadRate <= 0 || prospectRate <= 0) error = t("errRates");
+    el("error").textContent = error;
+
+    const values = { prospects: null, leads: null, customers: null };
+    if (!error) {
+      // Work backwards from revenue: customers needed -> leads -> prospects
+      values.customers = Math.ceil(revenue / aov);
+      values.leads = Math.ceil(values.customers / leadRate);
+      values.prospects = Math.ceil(values.leads / prospectRate);
+    }
+
+    for (const key of ["prospects", "leads", "customers"]) {
+      const v = values[key];
+      el(key + "Value").textContent = v === null ? "—" : fmtNumber(v);
+      el(key + "PerDay").textContent =
+        v === null ? "" : `≈ ${fmtNumber(Math.ceil(v / days))} ${t("perDay")}`;
+    }
+  }
+
+  [langSel, curSel, startEl, endEl, revEl, aovEl, leadEl, prospectEl]
+    .forEach(input => input.addEventListener("input", render));
+  langSel.addEventListener("change", render);
+  curSel.addEventListener("change", render);
+
+  render();
+</script>
+</body>
+</html>
