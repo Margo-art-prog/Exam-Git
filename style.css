@@ -61,8 +61,8 @@ aside {
 
 .brand-icon svg { width: 20px; height: 20px; fill: currentColor; }
 
-.brand .lead { color: #ff1f1f; font-weight: 700; }
-.brand .predictor { color: #ff1f1f; font-weight: 400; }
+.brand .lead { color: var(--muted); font-weight: 700; }
+.brand .predictor { color: #f9fafb; font-weight: 400; }
 
 .panel {
   background: var(--panel);
