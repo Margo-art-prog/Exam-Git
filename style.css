@@ -132,8 +132,10 @@ select {
   transform: translateY(-50%);
   color: var(--muted);
   pointer-events: none;
+  white-space: nowrap;
 }
 
+/* input padding is set from JS to fit the prefix (see fitInputPadding) */
 .money input { padding-left: 28px; }
 
 .error {
