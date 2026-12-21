@@ -71,6 +71,13 @@
     return parts.find(p => p.type === "currency").value;
   }
 
+  // Give the input enough left padding for its currency prefix, whatever its width
+  // (a symbol like "€" or a code like "EUR" / "BGN" in some languages)
+  function fitInputPadding(prefixId, inputEl) {
+    const prefix = el(prefixId);
+    inputEl.style.paddingLeft = (prefix.offsetWidth + 22) + "px";
+  }
+
   function applyTranslations() {
     document.documentElement.lang = langSel.value;
     document.querySelectorAll("[data-i18n]").forEach(node => {
@@ -153,6 +160,8 @@
     const sym = currencySymbol();
     el("revPrefix").textContent = sym;
     el("aovPrefix").textContent = sym;
+    fitInputPadding("revPrefix", revEl);
+    fitInputPadding("aovPrefix", aovEl);
 
     for (const range of [leadEl, prospectEl]) {
       range.style.setProperty("--fill", range.value + "%");
